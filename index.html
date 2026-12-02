@@ -24,6 +24,10 @@
   --danger-soft:#fef2f2;
   --danger-line:#fecaca;
   --success:#059669;
+  --warn:#ca8a04;
+  --warn-soft:#fef9c3;
+  --warn-line:#fde047;
+  --warn-ink:#854d0e;
   --shadow-sm:0 1px 2px rgba(15,23,42,.05);
   --shadow-md:0 1px 3px rgba(15,23,42,.06),0 1px 2px rgba(15,23,42,.04);
   --shadow-lg:0 10px 30px rgba(15,23,42,.10),0 2px 6px rgba(15,23,42,.05);
@@ -279,6 +283,31 @@ input:focus,select:focus{
 #entries{width:100%;min-width:0}
 
 /* =========================================================
+   GLOBAL SETTINGS (Tiers page)
+   ========================================================= */
+.global-overhead-box{
+  display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;
+  padding:12px 14px;margin-bottom:14px;
+  background:var(--surface-2);
+  border:1px solid var(--line);
+  border-radius:var(--r);
+}
+.global-overhead-box label{
+  display:inline-flex;align-items:center;gap:8px;
+  font-size:12.5px;color:var(--ink-2);font-weight:600;
+}
+.global-overhead-box input{
+  width:72px;min-height:32px;padding:4px 8px;
+  text-align:right;border:1px solid var(--line);
+  border-radius:var(--r-sm);font-variant-numeric:tabular-nums;font-size:13px;
+}
+.global-overhead-box input:focus{
+  outline:none;border-color:var(--accent);
+  box-shadow:0 0 0 3px var(--accent-soft);
+}
+.global-overhead-hint{font-size:11.5px;color:var(--muted);font-weight:400}
+
+/* =========================================================
    TIERS PAGE
    ========================================================= */
 #tierGrid{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch}
@@ -447,6 +476,43 @@ input:focus,select:focus{
   width:auto;min-width:128px;
   min-height:30px;padding:3px 8px;font-size:12.5px;
 }
+
+/* Entry meta strip (customer / notes / stats) */
+.entry-meta{
+  display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;
+  padding:8px 16px;
+  border-bottom:1px solid var(--line-2);
+  background:var(--surface);
+  font-size:12px;
+}
+.entry-meta .meta-field{
+  display:inline-flex;align-items:center;gap:6px;
+  color:var(--muted);font-weight:500;min-width:0;
+}
+.entry-meta .meta-field > span{white-space:nowrap}
+.entry-meta input{
+  min-height:28px;padding:3px 8px;
+  font-size:12.5px;
+  border:1px solid var(--line);
+  border-radius:var(--r-sm);
+  background:var(--surface);
+}
+.entry-meta input:focus{
+  outline:none;border-color:var(--accent);
+  box-shadow:0 0 0 3px var(--accent-soft);
+}
+.entry-meta input[data-entry-customer]{width:160px}
+.entry-meta .meta-field-notes{flex:1 1 220px}
+.entry-meta input[data-entry-notes]{width:100%;min-width:0}
+.entry-meta .meta-stat{
+  padding:3px 10px;
+  background:var(--surface-2);
+  border:1px solid var(--line);
+  border-radius:var(--r-sm);
+  color:var(--muted);font-weight:500;white-space:nowrap;
+}
+.entry-meta .meta-stat b{color:var(--ink);font-weight:650}
+
 .scroll,.table-scroll{
   overflow-x:auto;
   -webkit-overflow-scrolling:touch;
@@ -454,7 +520,7 @@ input:focus,select:focus{
   max-width:100%;
 }
 .scroll table.items{min-width:650px}
-.scroll table.tiers{min-width:680px}
+.scroll table.tiers{min-width:820px}
 
 /* =========================================================
    ITEMS TABLE
@@ -561,6 +627,7 @@ table.items{width:100%;border-collapse:collapse}
   display:flex;gap:8px 10px;flex-wrap:wrap;
   font-size:12px;color:var(--muted);
   margin-bottom:12px;
+  align-items:center;
 }
 .bases span{
   display:inline-flex;align-items:baseline;gap:6px;
@@ -575,6 +642,17 @@ table.items{width:100%;border-collapse:collapse}
   font-variant-numeric:tabular-nums;
   font-weight:650;
 }
+.bases .materials-line{
+  background:var(--surface-3);
+  border-color:var(--line);
+}
+.bases .overhead-line{
+  background:var(--warn-soft);
+  border-color:var(--warn-line);
+  color:var(--warn-ink);
+  align-items:center;
+}
+.bases .overhead-line b{color:var(--warn-ink)}
 .bases .cost-total{
   background:var(--danger-soft);
   border-color:var(--danger-line);
@@ -582,6 +660,24 @@ table.items{width:100%;border-collapse:collapse}
   font-weight:600;
 }
 .bases .cost-total b{color:var(--danger)}
+.overhead-input{
+  width:52px;min-height:24px;
+  padding:1px 6px;
+  border:1px solid var(--warn-line);
+  border-radius:4px;
+  background:var(--surface);
+  text-align:right;
+  font-size:12px;
+  font-variant-numeric:tabular-nums;
+  color:var(--ink);
+  font-weight:600;
+}
+.overhead-input:focus{
+  outline:none;
+  border-color:var(--warn);
+  box-shadow:0 0 0 2px var(--warn-soft);
+}
+
 table.tiers{
   width:100%;border-collapse:collapse;
   font-variant-numeric:tabular-nums;
@@ -596,6 +692,7 @@ table.tiers{
   color:var(--muted);font-weight:600;
   border-bottom:1px solid var(--line);
   background:var(--surface);
+  white-space:nowrap;
 }
 .tiers th:first-child{
   text-align:left;color:var(--ink-2);
@@ -614,6 +711,10 @@ table.tiers{
   color:var(--muted-2);font-weight:500;
   margin-top:2px;
 }
+.tiers td[data-tcell="markup"]{
+  color:var(--accent-dark);
+}
+.tiers td[data-tcell="markup"].neg{color:var(--danger)}
 .tmults{
   display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;
   font-size:10px;color:var(--muted-2);font-weight:600;
@@ -736,6 +837,10 @@ table.tiers{
 }
 .sum-table thead th:first-child{z-index:2;background:var(--surface-2)}
 .sum-table td.ename{font-weight:600;color:var(--ink)}
+.sum-table td.ename small.cust{
+  display:block;font-size:10.5px;color:var(--muted);
+  font-weight:500;margin-top:2px;white-space:normal;
+}
 .sum-table td.cost{color:var(--danger);font-weight:600}
 .sum-table td.profit{color:var(--success);font-weight:600}
 .sum-table td.profit.neg{color:var(--danger)}
@@ -1104,14 +1209,21 @@ body.preview-mode #tiersPage input{
   .entry-dates{padding:9px 12px;gap:6px 12px}
   .date-field{flex:1 1 calc(50% - 6px);min-width:0}
   .date-field input[type="date"]{width:100%;min-width:0}
+  .entry-meta{padding:8px 12px;gap:6px 10px}
+  .entry-meta .meta-field{flex:1 1 calc(50% - 5px)}
+  .entry-meta .meta-field-notes{flex:1 1 100%}
+  .entry-meta input{width:100%!important;min-width:0}
+  .entry-meta .meta-stat{flex:1 1 100%;text-align:center}
   .scroll table.items{min-width:620px}
-  .scroll table.tiers{min-width:680px}
+  .scroll table.tiers{min-width:860px}
   .entry-add-material{margin:10px 12px 0;padding:0}
   .entry-add-material button{width:100%;justify-content:center}
   .entry-hint{padding:8px 12px}
   .calc{padding:12px}
   .bases{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
   .bases span{min-width:0;padding:7px 9px;font-size:11.5px;flex-direction:column;align-items:flex-start;gap:2px}
+  .bases .overhead-line{flex-direction:row;align-items:center;flex-wrap:wrap}
+  .overhead-input{width:56px;min-height:26px;font-size:12px}
   #pricePage .cat-block{padding:12px}
   #pricePage .cat-row{grid-template-columns:minmax(0,1fr) 90px 32px;gap:6px}
   .picker-backdrop{padding:8px;align-items:flex-end}
@@ -1174,6 +1286,7 @@ body.preview-mode #tiersPage input{
   .scroll{overflow:visible}
   .scroll table.items,.scroll table.tiers{min-width:0}
   .tmults input{border:none;background:transparent;padding:0}
+  .overhead-input{border:none;background:transparent;padding:0;width:auto}
   #summaryPage .table-scroll{overflow:visible;border:1px solid #cbd5e1}
   .sum-table th:first-child,.sum-table td:first-child{position:static;box-shadow:none}
 }
@@ -1228,7 +1341,7 @@ body.preview-mode #tiersPage input{
 
 <section id="summaryPage">
   <div class="panel">
-    <h2>Summary — full report (total cost, sell price &amp; profit per tier)</h2>
+    <h2>Summary — full report (cost, overhead, sell price, gross &amp; net profit per tier)</h2>
 
     <div class="summary-filters">
       <div class="filter-field grow">
@@ -1270,6 +1383,7 @@ body.preview-mode #tiersPage input{
 <section id="tiersPage">
   <div class="panel">
     <h2>Tiers</h2>
+    <div id="globalSettings"></div>
     <p class="hint">Global tier <b>names</b> and default multipliers. Each entry has its own copy of the multipliers — edit them directly in the entry's tier table. Use <b>Apply to all entries</b> to push a default onto every entry.</p>
     <div id="tierGrid"></div>
   </div>
@@ -1320,7 +1434,6 @@ body.preview-mode #tiersPage input{
    ========================================================= */
 const STORAGE_KEY = 'quote-calc-v6-empty';
 
-/* Default (initial) categories — the user can add / rename / delete them. */
 const DEFAULT_CATEGORIES = [
   { id: 'wood',      label: 'Wood',         hint: '×2 / 2.5 / 3 / 3.5' },
   { id: 'accessory', label: 'Accessory',    hint: '×1.5 / 2 / 2.5 / 3' },
@@ -1328,6 +1441,7 @@ const DEFAULT_CATEGORIES = [
 ];
 const NEW_CAT_HINT = '×1.5 / 2 / 2.5 / 3';
 const NEW_CAT_MULT = 1.5;
+const DEFAULT_OVERHEAD = 10;
 
 const clone = o => JSON.parse(JSON.stringify(o));
 const uid = p => p + Math.random().toString(36).slice(2, 9);
@@ -1377,7 +1491,8 @@ function seed() {
     tiers: [],
     entries: [],
     nextNum: 1,
-    active: null
+    active: null,
+    overheadPct: DEFAULT_OVERHEAD
   };
 }
 
@@ -1389,6 +1504,15 @@ const catLabel = id => {
   const c = state.categories.find(x => x.id === id);
   return c ? c.label : (id || '—');
 };
+
+/* ---------- entry helpers ---------- */
+function ensureEntryFields(entry) {
+  if (entry.overheadPct === undefined || entry.overheadPct === null || isNaN(num(entry.overheadPct))) {
+    entry.overheadPct = state.overheadPct;
+  }
+  if (typeof entry.customer !== 'string') entry.customer = '';
+  if (typeof entry.notes !== 'string') entry.notes = '';
+}
 
 /* ---------- tier helpers ---------- */
 function makeTier(label, source) {
@@ -1425,14 +1549,12 @@ function ensureEntryTiers(entry) {
       cur = entry.tiers[i] = { mults: {} };
     }
 
-    /* Migrate legacy flat shape { wood, accessory, other } */
     if (!cur.mults || typeof cur.mults !== 'object') {
       const migrated = {};
       state.categories.forEach(c => { migrated[c.id] = num(cur[c.id]); });
       cur.mults = migrated;
     }
 
-    /* Fill in anything the current category list needs */
     state.categories.forEach(c => {
       if (cur.mults[c.id] === undefined || cur.mults[c.id] === null) {
         cur.mults[c.id] = num(t.mults[c.id]);
@@ -1441,7 +1563,6 @@ function ensureEntryTiers(entry) {
       }
     });
 
-    /* Drop keys for categories that no longer exist */
     Object.keys(cur.mults).forEach(k => {
       if (!catExists(k)) delete cur.mults[k];
     });
@@ -1543,6 +1664,17 @@ function renderAll() {
 }
 
 function renderTiers() {
+  document.getElementById('globalSettings').innerHTML = `
+    <div class="global-overhead-box">
+      <label>
+        <span>Default overhead</span>
+        <input type="number" step="0.1" min="0" data-global-overhead value="${fmtMult(state.overheadPct)}">
+        <span>%</span>
+      </label>
+      <span class="global-overhead-hint">Applied to new entries. Existing entries keep their own overhead.</span>
+    </div>
+  `;
+
   const grid = document.getElementById('tierGrid');
 
   grid.innerHTML = state.tiers.map((t, i) => `
@@ -1734,10 +1866,30 @@ function dateStripHTML(entry) {
   `;
 }
 
+function metaStripHTML(entry) {
+  const itemCount = entry.items.length;
+  const totalQty = entry.items.reduce((s, it) => s + num(it.qty), 0);
+
+  return `
+    <div class="entry-meta">
+      <label class="meta-field">
+        <span>Customer</span>
+        <input type="text" data-entry-customer="${entry.id}"
+          value="${esc(entry.customer || '')}" placeholder="Customer name">
+      </label>
+      <label class="meta-field meta-field-notes">
+        <span>Notes</span>
+        <input type="text" data-entry-notes="${entry.id}"
+          value="${esc(entry.notes || '')}" placeholder="Notes">
+      </label>
+      <span class="meta-stat"><b>${itemCount}</b> item${itemCount === 1 ? '' : 's'} · qty <b>${totalQty}</b></span>
+    </div>
+  `;
+}
+
 function tierRowsHTML(entry) {
   return state.tiers.map((t, i) => {
-    const m = (entry.tiers[i] && entry.tiers[i].mults) ||
-      { };
+    const m = (entry.tiers[i] && entry.tiers[i].mults) || {};
 
     const inp = c => `
       <label title="${esc(c.label)} multiplier">
@@ -1760,13 +1912,18 @@ function tierRowsHTML(entry) {
           `<td data-tier="${i}" data-tcell="${c.id}">RM0.00</td>`
         ).join('')}
         <td class="total" data-tier="${i}" data-tcell="total">RM0.00</td>
-        <td class="profit" data-tier="${i}" data-tcell="profit">RM0.00</td>
+        <td class="profit" data-tier="${i}" data-tcell="gross">RM0.00</td>
+        <td class="profit" data-tier="${i}" data-tcell="net">RM0.00</td>
+        <td data-tier="${i}" data-tcell="markup">0%</td>
       </tr>
     `;
   }).join('');
 }
 
 function entryHTML(entry) {
+  ensureEntryTiers(entry);
+  ensureEntryFields(entry);
+
   const rows = entry.items.length
     ? entry.items.map(itemRowHTML).join('')
     : `<tr><td colspan="7" class="empty">No materials added to this product yet.</td></tr>`;
@@ -1793,6 +1950,7 @@ function entryHTML(entry) {
       </div>
 
       ${dateStripHTML(entry)}
+      ${metaStripHTML(entry)}
 
       <div class="scroll">
         <table class="items">
@@ -1820,7 +1978,17 @@ function entryHTML(entry) {
           ${state.categories.map(c =>
             `<span>${esc(c.label)} cost <b data-base="${c.id}">RM0.00</b></span>`
           ).join('')}
-          <span class="cost-total">Total cost <b data-base-total>RM0.00</b></span>
+          <span class="materials-line">Materials <b data-materials>RM0.00</b></span>
+          <span class="overhead-line">
+            Overhead
+            <input type="number" step="0.1" min="0"
+              data-entry-overhead="${entry.id}"
+              value="${fmtMult(entry.overheadPct)}"
+              class="overhead-input"
+              aria-label="Overhead percentage">%
+            = <b data-overhead>RM0.00</b>
+          </span>
+          <span class="cost-total">Total cost <b data-base="total">RM0.00</b></span>
         </div>
 
         <div class="scroll">
@@ -1829,7 +1997,10 @@ function entryHTML(entry) {
               <tr>
                 <th>Tier <small>${state.categories.map(c => esc(shortLabel(c.label))).join(' / ')} multiplier</small></th>
                 ${state.categories.map(c => `<th>${esc(c.label)} sell</th>`).join('')}
-                <th>Total sell</th><th>Profit</th>
+                <th>Total sell</th>
+                <th>Gross profit</th>
+                <th>Net profit</th>
+                <th>Markup</th>
               </tr>
             </thead>
             <tbody>${tierRowsHTML(entry)}</tbody>
@@ -1847,6 +2018,8 @@ function entryMatches(entry, q) {
   if (!q) return true;
 
   if (String(entry.name || '').toLowerCase().includes(q)) return true;
+  if (String(entry.customer || '').toLowerCase().includes(q)) return true;
+  if (String(entry.notes || '').toLowerCase().includes(q)) return true;
 
   return entry.items.some(it =>
     String(it.desc || '').toLowerCase().includes(q) ||
@@ -1857,7 +2030,7 @@ function entryMatches(entry, q) {
 function renderEntries() {
   const el = document.getElementById('entries');
 
-  state.entries.forEach(ensureEntryTiers);
+  state.entries.forEach(e => { ensureEntryTiers(e); ensureEntryFields(e); });
   const q = searchQuery.trim().toLowerCase();
 
   if (!state.entries.length) {
@@ -1904,6 +2077,7 @@ function renderEntries() {
 function recalc() {
   for (const entry of state.entries) {
     ensureEntryTiers(entry);
+    ensureEntryFields(entry);
 
     const bases = {};
     state.categories.forEach(c => { bases[c.id] = 0; });
@@ -1926,11 +2100,18 @@ function recalc() {
     });
     entry._bases = bases;
 
-    const cost = round2(
+    const materials = round2(
       state.categories.reduce((s, c) => s + bases[c.id], 0)
     );
+    const overheadPct = num(entry.overheadPct);
+    const overhead = round2(materials * overheadPct / 100);
+    const totalCost = round2(materials + overhead);
 
-    entry._cost = cost;
+    entry._materials = materials;
+    entry._overhead = overhead;
+    entry._overheadPct = overheadPct;
+    entry._totalCost = totalCost;
+    entry._cost = materials; // legacy alias
 
     const el = document.querySelector(
       `.entry[data-entry="${entry.id}"]`
@@ -1942,8 +2123,14 @@ function recalc() {
         if (b) b.textContent = money(bases[c.id]);
       });
 
-      const bt = el.querySelector('[data-base-total]');
-      if (bt) bt.textContent = money(cost);
+      const bm = el.querySelector('[data-materials]');
+      if (bm) bm.textContent = money(materials);
+
+      const bo = el.querySelector('[data-overhead]');
+      if (bo) bo.textContent = money(overhead);
+
+      const bt = el.querySelector('[data-base="total"]');
+      if (bt) bt.textContent = money(totalCost);
 
       el.querySelectorAll('[data-tier-name]').forEach(span => {
         const i = +span.dataset.tierName;
@@ -1952,7 +2139,9 @@ function recalc() {
     }
 
     entry._tiers = [];
-    entry._profits = [];
+    entry._grossProfits = [];
+    entry._netProfits = [];
+    entry._markups = [];
 
     state.tiers.forEach((t, i) => {
       const m = (entry.tiers[i] && entry.tiers[i].mults) || t.mults;
@@ -1961,18 +2150,24 @@ function recalc() {
         round2(bases[c.id] * num(m[c.id]))
       );
 
-      const tot = round2(parts.reduce((s, v) => s + v, 0));
-      const profit = round2(tot - cost);
+      const sell = round2(parts.reduce((s, v) => s + v, 0));
+      const gross = round2(sell - materials);
+      const net = round2(sell - totalCost);
+      const markup = materials ? round2((sell - materials) / materials * 100) : 0;
 
-      entry._tiers.push(tot);
-      entry._profits.push(profit);
+      entry._tiers.push(sell);
+      entry._grossProfits.push(gross);
+      entry._netProfits.push(net);
+      entry._markups.push(markup);
 
       if (el) {
         state.categories.forEach((c, ci) =>
           setTierCell(el, i, c.id, parts[ci])
         );
-        setTierCell(el, i, 'total', tot);
-        setProfitCell(el, i, profit, tot);
+        setTierCell(el, i, 'total', sell);
+        setProfitCell(el, i, 'gross', gross, sell);
+        setProfitCell(el, i, 'net', net, sell);
+        setMarkupCell(el, i, markup);
       }
     });
   }
@@ -1984,22 +2179,27 @@ function setTierCell(el, i, key, val) {
   const cell = el.querySelector(
     `[data-tier="${i}"][data-tcell="${key}"]`
   );
-
   if (cell) cell.textContent = money(val);
 }
 
-function setProfitCell(el, i, profit, total) {
+function setProfitCell(el, i, kind, profit, total) {
   const cell = el.querySelector(
-    `[data-tier="${i}"][data-tcell="profit"]`
+    `[data-tier="${i}"][data-tcell="${kind}"]`
   );
-
   if (!cell) return;
 
   const pct = total ? (profit / total) * 100 : 0;
-
   cell.classList.toggle('neg', profit < 0);
-  cell.innerHTML =
-    `${money(profit)}<small>${pct.toFixed(1)}% margin</small>`;
+  cell.innerHTML = `${money(profit)}<small>${pct.toFixed(1)}% margin</small>`;
+}
+
+function setMarkupCell(el, i, markup) {
+  const cell = el.querySelector(
+    `[data-tier="${i}"][data-tcell="markup"]`
+  );
+  if (!cell) return;
+  cell.classList.toggle('neg', markup < 0);
+  cell.textContent = `${markup.toFixed(1)}%`;
 }
 
 /* =========================================================
@@ -2028,21 +2228,24 @@ function getFilteredEntries() {
   const hasRange = !!(from || to);
 
   return state.entries.filter(e => {
-    if (q && !String(e.name || '').toLowerCase().includes(q)) return false;
+    if (q) {
+      const hay = [
+        String(e.name || ''),
+        String(e.customer || ''),
+        String(e.notes || '')
+      ].join(' ').toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
 
     const dates = e.dates || {};
     const vals = [dates.order, dates.deposit, dates.full].filter(Boolean);
 
-    /* "Any date except": the entry must have at least one date of any kind.
-       If a range is set, at least one of its dates must fall inside it. */
     if (df === 'any-except') {
       if (!vals.length) return false;
       if (hasRange && !vals.some(dv => dateInRange(dv, from, to))) return false;
       return true;
     }
 
-    /* Specific date type: the entry must actually have that date, even when
-       no From/To range is set. */
     if (df) {
       const dv = dates[df] || '';
       if (!dv) return false;
@@ -2050,8 +2253,6 @@ function getFilteredEntries() {
       return true;
     }
 
-    /* "Any date": show everything unless a range is set, in which case at
-       least one of the three dates must fall inside the range. */
     if (hasRange) {
       if (!vals.length) return false;
       if (!vals.some(dv => dateInRange(dv, from, to))) return false;
@@ -2069,11 +2270,12 @@ function renderSummary() {
   const allCount = state.entries.length;
   const filtered = getFilteredEntries().sort(compareEntries);
 
-  /* Grand totals over the filtered set only */
   const grand = {
     cats: {},
-    cost: 0,
-    tiers: state.tiers.map(() => ({ price: 0, profit: 0 }))
+    materials: 0,
+    overhead: 0,
+    totalCost: 0,
+    tiers: state.tiers.map(() => ({ price: 0, gross: 0, net: 0 }))
   };
   state.categories.forEach(c => { grand.cats[c.id] = 0; });
 
@@ -2081,13 +2283,18 @@ function renderSummary() {
     state.categories.forEach(c => {
       grand.cats[c.id] = round2(grand.cats[c.id] + (e._bases?.[c.id] || 0));
     });
-    grand.cost = round2(grand.cost + (e._cost || 0));
+    grand.materials = round2(grand.materials + (e._materials || 0));
+    grand.overhead = round2(grand.overhead + (e._overhead || 0));
+    grand.totalCost = round2(grand.totalCost + (e._totalCost || 0));
 
     (e._tiers || []).forEach((v, i) => {
       if (grand.tiers[i]) grand.tiers[i].price = round2(grand.tiers[i].price + v);
     });
-    (e._profits || []).forEach((v, i) => {
-      if (grand.tiers[i]) grand.tiers[i].profit = round2(grand.tiers[i].profit + v);
+    (e._grossProfits || []).forEach((v, i) => {
+      if (grand.tiers[i]) grand.tiers[i].gross = round2(grand.tiers[i].gross + v);
+    });
+    (e._netProfits || []).forEach((v, i) => {
+      if (grand.tiers[i]) grand.tiers[i].net = round2(grand.tiers[i].net + v);
     });
   }
 
@@ -2099,7 +2306,7 @@ function renderSummary() {
     }
   }
 
-  const cols = 4 + state.categories.length + 1 + state.tiers.length * 2;
+  const cols = 4 + state.categories.length + 3 + state.tiers.length * 3;
 
   head.innerHTML = `
     <tr>
@@ -2107,16 +2314,18 @@ function renderSummary() {
       <th rowspan="2" class="date-col">Order date</th>
       <th rowspan="2" class="date-col">Deposit date</th>
       <th rowspan="2" class="date-col">Full payment date</th>
-      <th colspan="${state.categories.length + 1}">Cost breakdown</th>
+      <th colspan="${state.categories.length + 3}">Cost breakdown</th>
       ${state.tiers.map(t =>
-        `<th colspan="2">${esc(t.label)}</th>`
+        `<th colspan="3">${esc(t.label)}</th>`
       ).join('')}
     </tr>
     <tr>
-      ${state.categories.map(c => `<th>${esc(c.label)} cost</th>`).join('')}
+      ${state.categories.map(c => `<th>${esc(c.label)}</th>`).join('')}
+      <th>Materials</th>
+      <th>Overhead</th>
       <th>Total cost</th>
       ${state.tiers.map(() =>
-        `<th>Sell price</th><th>Profit</th>`
+        `<th>Sell</th><th>Gross profit</th><th>Net profit</th>`
       ).join('')}
     </tr>
   `;
@@ -2128,10 +2337,13 @@ function renderSummary() {
       <td class="sum-date is-empty"></td>
       <td class="sum-date is-empty"></td>
       ${state.categories.map(c => `<td>${money(grand.cats[c.id])}</td>`).join('')}
-      <td class="cost">${money(grand.cost)}</td>
+      <td>${money(grand.materials)}</td>
+      <td>${money(grand.overhead)}</td>
+      <td class="cost">${money(grand.totalCost)}</td>
       ${grand.tiers.map(t => `
         <td>${money(t.price)}</td>
-        <td class="profit${t.profit < 0 ? ' neg' : ''}">${money(t.profit)}</td>
+        <td class="profit${t.gross < 0 ? ' neg' : ''}">${money(t.gross)}</td>
+        <td class="profit${t.net < 0 ? ' neg' : ''}">${money(t.net)}</td>
       `).join('')}
     </tr>
   `;
@@ -2149,23 +2361,31 @@ function renderSummary() {
         ? `<td class="sum-date">${esc(v)}</td>`
         : `<td class="sum-date is-empty">—</td>`;
 
+    const custLine = e.customer
+      ? `<small class="cust">${esc(e.customer)}</small>`
+      : '';
+
     return `
       <tr>
-        <td class="ename">${esc(e.name)}</td>
+        <td class="ename">${esc(e.name)}${custLine}</td>
         ${dateCell(d.order)}
         ${dateCell(d.deposit)}
         ${dateCell(d.full)}
         ${state.categories.map(c =>
           `<td>${money(e._bases?.[c.id] || 0)}</td>`
         ).join('')}
-        <td class="cost">${money(e._cost || 0)}</td>
+        <td>${money(e._materials || 0)}</td>
+        <td>${money(e._overhead || 0)}</td>
+        <td class="cost">${money(e._totalCost || 0)}</td>
 
         ${state.tiers.map((_, i) => {
-          const p = (e._profits || [])[i] || 0;
+          const gross = (e._grossProfits || [])[i] || 0;
+          const net = (e._netProfits || [])[i] || 0;
 
           return `
             <td>${money((e._tiers || [])[i] || 0)}</td>
-            <td class="profit${p < 0 ? ' neg' : ''}">${money(p)}</td>
+            <td class="profit${gross < 0 ? ' neg' : ''}">${money(gross)}</td>
+            <td class="profit${net < 0 ? ' neg' : ''}">${money(net)}</td>
           `;
         }).join('')}
       </tr>
@@ -2233,6 +2453,14 @@ function handleEdit(ev) {
 
   const t = ev.target;
 
+  /* ---------- Global default overhead ---------- */
+  if (t.matches('[data-global-overhead]')) {
+    state.overheadPct = Math.max(0, num(t.value));
+    saveState();
+    return;
+  }
+
+  /* ---------- Tier name / multiplier (global defaults) ---------- */
   if (t.matches('[data-tier-name-input]')) {
     const i = +t.dataset.tierNameInput;
     if (!state.tiers[i]) return;
@@ -2254,6 +2482,7 @@ function handleEdit(ev) {
     return;
   }
 
+  /* ---------- Per-entry tier multiplier ---------- */
   if (t.matches('[data-entry-tier]')) {
     const e = findEntry(t.dataset.entryTier);
     if (!e) return;
@@ -2271,6 +2500,7 @@ function handleEdit(ev) {
     return;
   }
 
+  /* ---------- Entry name / dates ---------- */
   if (t.matches('[data-entry-name]')) {
     const e = findEntry(t.dataset.entryName);
     if (!e) return;
@@ -2299,6 +2529,35 @@ function handleEdit(ev) {
     return;
   }
 
+  /* ---------- Customer / notes ---------- */
+  if (t.matches('[data-entry-customer]')) {
+    const e = findEntry(t.dataset.entryCustomer);
+    if (!e) return;
+    e.customer = t.value;
+    saveState();
+    return;
+  }
+
+  if (t.matches('[data-entry-notes]')) {
+    const e = findEntry(t.dataset.entryNotes);
+    if (!e) return;
+    e.notes = t.value;
+    saveState();
+    return;
+  }
+
+  /* ---------- Per-entry overhead ---------- */
+  if (t.matches('[data-entry-overhead]')) {
+    const e = findEntry(t.dataset.entryOverhead);
+    if (!e) return;
+
+    e.overheadPct = Math.max(0, num(t.value));
+    saveState();
+    recalc();
+    return;
+  }
+
+  /* ---------- Line item qty / pct ---------- */
   if (t.matches('[data-item]')) {
     const it = findItem(t.dataset.item);
     if (!it) return;
@@ -2312,6 +2571,7 @@ function handleEdit(ev) {
     return;
   }
 
+  /* ---------- Price list material name / price ---------- */
   if (t.matches('[data-cat-price]')) {
     const [cat, idx] = t.dataset.catPrice.split(':');
 
@@ -2332,6 +2592,7 @@ function handleEdit(ev) {
     return;
   }
 
+  /* ---------- Category label rename ---------- */
   if (t.matches('[data-cat-label]')) {
     const cat = state.categories.find(c => c.id === t.dataset.catLabel);
     if (!cat) return;
@@ -2482,11 +2743,8 @@ document.addEventListener('click', ev => {
 
     state.catalog[id] = [];
 
-    /* Give every existing tier a default multiplier for the new category */
     state.tiers.forEach(t => { t.mults[id] = NEW_CAT_MULT; });
-
-    /* Entries inherit from the tier defaults via ensureEntryTiers */
-    state.entries.forEach(ensureEntryTiers);
+    state.entries.forEach(e => { ensureEntryTiers(e); ensureEntryFields(e); });
 
     renderAll();
     return;
@@ -2602,7 +2860,10 @@ document.addEventListener('click', ev => {
       name: String(state.nextNum).padStart(4, '0'),
       dates: emptyDates(),
       items: [],
-      tiers: multsFromTiers(state.tiers)
+      tiers: multsFromTiers(state.tiers),
+      overheadPct: state.overheadPct,
+      customer: '',
+      notes: ''
     };
 
     state.nextNum++;
@@ -2639,7 +2900,10 @@ document.addEventListener('click', ev => {
       name: String(state.nextNum).padStart(4, '0'),
       dates: normalizeDates(e.dates),
       items: e.items.map(i => ({ ...i, id: uid('i') })),
-      tiers: clone(e.tiers || multsFromTiers(state.tiers))
+      tiers: clone(e.tiers || multsFromTiers(state.tiers)),
+      overheadPct: num(e.overheadPct),
+      customer: String(e.customer || ''),
+      notes: String(e.notes || '')
     };
 
     state.nextNum++;
@@ -2687,7 +2951,10 @@ document.addEventListener('click', ev => {
         name: String(state.nextNum).padStart(4, '0'),
         dates: emptyDates(),
         items: [],
-        tiers: multsFromTiers(state.tiers)
+        tiers: multsFromTiers(state.tiers),
+        overheadPct: state.overheadPct,
+        customer: '',
+        notes: ''
       };
 
       state.nextNum++;
@@ -2783,7 +3050,8 @@ function exportCSV() {
   const sortedEntries = [...state.entries].sort(compareEntries);
 
   rows.push([
-    'Entry', 'Order date', 'Deposit date', 'Full payment date',
+    'Entry', 'Customer', 'Notes',
+    'Order date', 'Deposit date', 'Full payment date',
     'Category', 'Description', 'Unit cost', 'Qty', '%', 'Line cost'
   ]);
 
@@ -2792,6 +3060,8 @@ function exportCSV() {
     for (const it of e.items) {
       rows.push([
         e.name,
+        e.customer || '',
+        e.notes || '',
         d.order || '',
         d.deposit || '',
         d.full || '',
@@ -2809,17 +3079,25 @@ function exportCSV() {
   rows.push(['Summary']);
 
   rows.push([
-    'Entry', 'Order date', 'Deposit date', 'Full payment date',
+    'Entry', 'Customer',
+    'Order date', 'Deposit date', 'Full payment date',
     ...state.categories.map(c => `${c.label} cost`),
-    'Total cost',
-    ...state.tiers.map(t => `${t.label} sell price`),
-    ...state.tiers.map(t => `${t.label} profit`)
+    'Materials', 'Overhead %', 'Overhead', 'Total cost',
+    ...state.tiers.map(t => `${t.label} sell`),
+    ...state.tiers.map(t => `${t.label} gross profit`),
+    ...state.tiers.map(t => `${t.label} net profit`),
+    ...state.tiers.map(t => `${t.label} markup %`)
   ]);
 
   const grandCat = {};
   state.categories.forEach(c => { grandCat[c.id] = 0; });
-  const grand = state.tiers.map(() => 0);
-  const grandProfit = state.tiers.map(() => 0);
+  const grandSell = state.tiers.map(() => 0);
+  const grandGross = state.tiers.map(() => 0);
+  const grandNet = state.tiers.map(() => 0);
+
+  let grandMaterials = 0;
+  let grandOverhead = 0;
+  let grandTotalCost = 0;
 
   for (const e of sortedEntries) {
     const d = e.dates || {};
@@ -2828,35 +3106,50 @@ function exportCSV() {
       grandCat[c.id] = round2(grandCat[c.id] + (e._bases?.[c.id] || 0));
     });
 
+    grandMaterials = round2(grandMaterials + (e._materials || 0));
+    grandOverhead = round2(grandOverhead + (e._overhead || 0));
+    grandTotalCost = round2(grandTotalCost + (e._totalCost || 0));
+
     (e._tiers || []).forEach((v, i) => {
-      if (grand[i] !== undefined) grand[i] = round2(grand[i] + v);
+      if (grandSell[i] !== undefined) grandSell[i] = round2(grandSell[i] + v);
     });
-    (e._profits || []).forEach((v, i) => {
-      if (grandProfit[i] !== undefined) grandProfit[i] = round2(grandProfit[i] + v);
+    (e._grossProfits || []).forEach((v, i) => {
+      if (grandGross[i] !== undefined) grandGross[i] = round2(grandGross[i] + v);
+    });
+    (e._netProfits || []).forEach((v, i) => {
+      if (grandNet[i] !== undefined) grandNet[i] = round2(grandNet[i] + v);
     });
 
     rows.push([
       e.name,
+      e.customer || '',
       d.order || '',
       d.deposit || '',
       d.full || '',
       ...state.categories.map(c => round2(e._bases?.[c.id] || 0)),
-      round2(e._cost || 0),
+      round2(e._materials || 0),
+      num(e._overheadPct),
+      round2(e._overhead || 0),
+      round2(e._totalCost || 0),
       ...(e._tiers || []).map(v => round2(v)),
-      ...(e._profits || []).map(v => round2(v))
+      ...(e._grossProfits || []).map(v => round2(v)),
+      ...(e._netProfits || []).map(v => round2(v)),
+      ...(e._markups || []).map(v => round2(v))
     ]);
   }
 
-  const costTotal = round2(
-    state.entries.reduce((s, e) => s + (e._cost || 0), 0)
-  );
-
   rows.push([
-    'Grand total', '', '', '',
+    'Grand total', '',
+    '', '', '',
     ...state.categories.map(c => round2(grandCat[c.id])),
-    costTotal,
-    ...grand.map(v => round2(v)),
-    ...grandProfit.map(v => round2(v))
+    round2(grandMaterials),
+    '',
+    round2(grandOverhead),
+    round2(grandTotalCost),
+    ...grandSell.map(v => round2(v)),
+    ...grandGross.map(v => round2(v)),
+    ...grandNet.map(v => round2(v)),
+    ...state.tiers.map(() => '')
   ]);
 
   const csv = '\uFEFF' +
@@ -2873,9 +3166,13 @@ function exportJSON() {
     categories: state.categories,
     catalog: state.catalog,
     tiers: state.tiers,
+    overheadPct: state.overheadPct,
 
     entries: state.entries.map(e => ({
       name: e.name,
+      customer: e.customer || '',
+      notes: e.notes || '',
+      overheadPct: num(e.overheadPct),
       dates: normalizeDates(e.dates),
       tiers: e.tiers,
       items: e.items.map(i => ({
@@ -2922,7 +3219,6 @@ document.getElementById('fileInput').addEventListener('change', ev => {
           hint: String((c && c.hint) || '')
         }));
       } else {
-        /* Legacy file: categories were the keys of `catalog` */
         const keys = (d.catalog && typeof d.catalog === 'object')
           ? Object.keys(d.catalog)
           : DEFAULT_CATEGORIES.map(c => c.id);
@@ -2939,7 +3235,6 @@ document.getElementById('fileInput').addEventListener('change', ev => {
         });
       }
 
-      /* Make sure ids are unique */
       const seen = new Set();
       categories = categories.map(c => {
         let id = c.id || uid('c');
@@ -2971,11 +3266,21 @@ document.getElementById('fileInput').addEventListener('change', ev => {
           })
         : [];
 
-      /* ---------- 4. Entries ---------- */
+      /* ---------- 4. Global overhead default ---------- */
+      state.overheadPct = (d.overheadPct !== undefined && d.overheadPct !== null)
+        ? num(d.overheadPct)
+        : DEFAULT_OVERHEAD;
+
+      /* ---------- 5. Entries ---------- */
       state.entries = d.entries.map(e => {
         const entry = {
           id: uid('e'),
           name: String((e && e.name) || 'Entry'),
+          customer: String((e && e.customer) || ''),
+          notes: String((e && e.notes) || ''),
+          overheadPct: (e && e.overheadPct !== undefined && e.overheadPct !== null)
+            ? num(e.overheadPct)
+            : undefined,
           dates: normalizeDates(e && e.dates),
 
           items: ((e && e.items) || []).map(i => {
@@ -3003,6 +3308,7 @@ document.getElementById('fileInput').addEventListener('change', ev => {
             : multsFromTiers(state.tiers)
         };
 
+        ensureEntryFields(entry);
         ensureEntryTiers(entry);
         return entry;
       });
