@@ -615,7 +615,7 @@ table.tiers{
   margin-top:2px;
 }
 .tmults{
-  display:flex;gap:6px;margin-top:6px;
+  display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;
   font-size:10px;color:var(--muted-2);font-weight:600;
   text-transform:uppercase;letter-spacing:.03em;
 }
@@ -809,16 +809,37 @@ table.tiers{
   background:var(--surface);
 }
 .cat-block:last-child{margin-bottom:0}
-.cat-block h3{
-  font-size:13px;font-weight:650;
-  margin:0 0 12px;color:var(--ink);
-  display:flex;gap:8px;align-items:baseline;
-  letter-spacing:-.01em;
+.cat-head{
+  display:flex;gap:8px;align-items:center;
+  margin-bottom:4px;
 }
-.cat-block h3 small{
-  color:var(--muted-2);
-  font-weight:500;font-size:11px;
-  letter-spacing:0;
+.cat-name-input{
+  flex:1;min-width:0;
+  border:1px solid transparent;
+  background:var(--surface-2);
+  border-radius:var(--r-sm);
+  padding:6px 9px;
+  font-weight:650;font-size:13px;
+  color:var(--ink);letter-spacing:-.01em;
+}
+.cat-name-input:hover{border-color:var(--line)}
+.cat-name-input:focus{
+  outline:none;background:var(--surface);
+  border-color:var(--accent);
+  box-shadow:0 0 0 3px var(--accent-soft);
+}
+.del-cat{
+  width:28px;height:28px;min-height:28px;
+  padding:0;line-height:1;flex:0 0 auto;
+  border-radius:var(--r-sm);
+  background:transparent;border:1px solid transparent;
+  color:var(--muted-2);box-shadow:none;font-size:13px;
+}
+.del-cat:hover{background:var(--danger-soft);border-color:var(--danger-line);color:var(--danger)}
+.del-cat:disabled{opacity:.35;cursor:not-allowed}
+.cat-hint{
+  margin:0 0 12px;
+  font-size:11px;color:var(--muted-2);
 }
 .cat-row{
   display:grid;
@@ -847,6 +868,20 @@ table.tiers{
 }
 .cat-row button:hover{background:var(--danger-soft);border-color:var(--danger-line);color:var(--danger)}
 .cat-block>.mini{margin-top:8px}
+.add-cat{
+  width:100%;margin-top:2px;min-height:46px;
+  border:1px dashed #cbd5e1;
+  border-radius:var(--r);
+  background:var(--surface-2);
+  color:var(--muted);
+  font-weight:600;font-size:13px;
+  box-shadow:none;
+}
+.add-cat:hover{
+  background:var(--accent-soft);
+  border-color:var(--accent-line);
+  color:var(--accent-dark);
+}
 
 /* =========================================================
    MODAL / PICKER
@@ -992,7 +1027,9 @@ body.preview-mode #tiersPage .tier-card .del-tier,
 body.preview-mode #tiersPage .tier-card .apply-tier,
 body.preview-mode #tiersPage .add-tier,
 body.preview-mode #pricePage #catList .cat-row button,
-body.preview-mode #pricePage #catList .cat-block>.mini{display:none!important}
+body.preview-mode #pricePage #catList .cat-block>.mini,
+body.preview-mode #pricePage #catList .del-cat,
+body.preview-mode #pricePage #catList .add-cat{display:none!important}
 body.preview-mode #calculatorPage .items th:nth-child(7),
 body.preview-mode #calculatorPage .items td:nth-child(7){display:none!important}
 body.preview-mode #pricePage #catList .cat-row{grid-template-columns:minmax(0,1fr) minmax(90px,130px)!important}
@@ -1241,7 +1278,7 @@ body.preview-mode #tiersPage input{
 <section id="pricePage">
   <div class="panel">
     <h2>Material Price List</h2>
-    <p class="hint">Manage your saved materials and their unit costs here. To use a material in a product, open that product and tap <b>Add material</b>.</p>
+    <p class="hint">Manage your categories, saved materials and their unit costs here. To use a material in a product, open that product and tap <b>Add material</b>.</p>
     <div id="catList"></div>
   </div>
 </section>
@@ -1282,9 +1319,15 @@ body.preview-mode #tiersPage input{
    Helpers and defaults
    ========================================================= */
 const STORAGE_KEY = 'quote-calc-v6-empty';
-const CATS = ['wood', 'accessory', 'other'];
-const CAT_LABEL = { wood: 'Wood', accessory: 'Accessory', other: 'Other custom' };
-const MULT_HINT = { wood: '×2 / 2.5 / 3 / 3.5', accessory: '×1.5 / 2 / 2.5 / 3', other: '×1.5 / 2 / 2.5 / 3' };
+
+/* Default (initial) categories — the user can add / rename / delete them. */
+const DEFAULT_CATEGORIES = [
+  { id: 'wood',      label: 'Wood',         hint: '×2 / 2.5 / 3 / 3.5' },
+  { id: 'accessory', label: 'Accessory',    hint: '×1.5 / 2 / 2.5 / 3' },
+  { id: 'other',     label: 'Other custom', hint: '×1.5 / 2 / 2.5 / 3' }
+];
+const NEW_CAT_HINT = '×1.5 / 2 / 2.5 / 3';
+const NEW_CAT_MULT = 1.5;
 
 const clone = o => JSON.parse(JSON.stringify(o));
 const uid = p => p + Math.random().toString(36).slice(2, 9);
@@ -1295,6 +1338,11 @@ const money = n => 'RM' + nf.format(round2(num(n)));
 const fmtMult = n => String(Math.round(num(n) * 1000) / 1000);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+const shortLabel = label => {
+  const s = String(label || '').trim();
+  return s ? s.charAt(0).toUpperCase() : '?';
+};
+
 const emptyDates = () => ({ order: '', deposit: '', full: '' });
 const normalizeDates = d => ({
   order: (d && d.order) || '',
@@ -1302,32 +1350,9 @@ const normalizeDates = d => ({
   full: (d && d.full) || ''
 });
 
-const DEFAULT_CATALOG = {
-  wood: [],
-  accessory: [],
-  other: []
-};
-
 const makeItem = (cat, desc, price, qty = 1, pct = 100) => ({
   id: uid('i'), cat, desc, price, qty, pct
 });
-
-function sanitizeTiers(tiers) {
-  if (!Array.isArray(tiers)) return [];
-
-  return tiers.map((t, i) => ({
-    label: (t && t.label) || `Tier ${i + 1}`,
-    wood: num(t && t.wood),
-    accessory: num(t && t.accessory),
-    other: num(t && t.other)
-  }));
-}
-
-const multsFromTiers = tiers => tiers.map(t => ({
-  wood: num(t.wood),
-  accessory: num(t.accessory),
-  other: num(t.other)
-}));
 
 /* =========================================================
    State
@@ -1342,8 +1367,13 @@ const DEVELOPER_PASSWORD = '7412365';
 let developerMode = false;
 
 function seed() {
+  const categories = clone(DEFAULT_CATEGORIES);
+  const catalog = {};
+  categories.forEach(c => { catalog[c.id] = []; });
+
   return {
-    catalog: clone(DEFAULT_CATALOG),
+    categories,
+    catalog,
     tiers: [],
     entries: [],
     nextNum: 1,
@@ -1353,24 +1383,68 @@ function seed() {
 
 function saveState() {}
 
+/* ---------- category helpers ---------- */
+const catExists = id => state.categories.some(c => c.id === id);
+const catLabel = id => {
+  const c = state.categories.find(x => x.id === id);
+  return c ? c.label : (id || '—');
+};
+
+/* ---------- tier helpers ---------- */
+function makeTier(label, source) {
+  const mults = {};
+  state.categories.forEach(c => {
+    mults[c.id] = num(source && source[c.id] !== undefined ? source[c.id] : NEW_CAT_MULT);
+  });
+  return { label, mults };
+}
+
+function sanitizeTiers(tiers) {
+  if (!Array.isArray(tiers)) return [];
+
+  return tiers.map((t, i) => {
+    const src = (t && t.mults) ? t.mults : (t || {});
+    const mults = {};
+    state.categories.forEach(c => {
+      mults[c.id] = num(src[c.id]);
+    });
+    return { label: (t && t.label) || `Tier ${i + 1}`, mults };
+  });
+}
+
+const multsFromTiers = tiers => tiers.map(t => ({ mults: { ...t.mults } }));
+
 function ensureEntryTiers(entry) {
   if (!Array.isArray(entry.tiers)) entry.tiers = [];
   if (!entry.dates || typeof entry.dates !== 'object') entry.dates = emptyDates();
 
   state.tiers.forEach((t, i) => {
-    const cur = entry.tiers[i];
+    let cur = entry.tiers[i];
 
     if (!cur || typeof cur !== 'object') {
-      entry.tiers[i] = {
-        wood: num(t.wood),
-        accessory: num(t.accessory),
-        other: num(t.other)
-      };
-    } else {
-      cur.wood = num(cur.wood);
-      cur.accessory = num(cur.accessory);
-      cur.other = num(cur.other);
+      cur = entry.tiers[i] = { mults: {} };
     }
+
+    /* Migrate legacy flat shape { wood, accessory, other } */
+    if (!cur.mults || typeof cur.mults !== 'object') {
+      const migrated = {};
+      state.categories.forEach(c => { migrated[c.id] = num(cur[c.id]); });
+      cur.mults = migrated;
+    }
+
+    /* Fill in anything the current category list needs */
+    state.categories.forEach(c => {
+      if (cur.mults[c.id] === undefined || cur.mults[c.id] === null) {
+        cur.mults[c.id] = num(t.mults[c.id]);
+      } else {
+        cur.mults[c.id] = num(cur.mults[c.id]);
+      }
+    });
+
+    /* Drop keys for categories that no longer exist */
+    Object.keys(cur.mults).forEach(k => {
+      if (!catExists(k)) delete cur.mults[k];
+    });
   });
 
   if (entry.tiers.length !== state.tiers.length) {
@@ -1480,23 +1554,13 @@ function renderTiers() {
           title="Remove tier">✕</button>
       </div>
 
-      <label class="tier-mult">Wood
-        <input type="number" step="0.1" min="0"
-          data-tier-mult="${i}" data-cat="wood"
-          value="${fmtMult(t.wood)}">
-      </label>
-
-      <label class="tier-mult">Accessory
-        <input type="number" step="0.1" min="0"
-          data-tier-mult="${i}" data-cat="accessory"
-          value="${fmtMult(t.accessory)}">
-      </label>
-
-      <label class="tier-mult">Other
-        <input type="number" step="0.1" min="0"
-          data-tier-mult="${i}" data-cat="other"
-          value="${fmtMult(t.other)}">
-      </label>
+      ${state.categories.map(c => `
+        <label class="tier-mult">${esc(c.label)}
+          <input type="number" step="0.1" min="0"
+            data-tier-mult="${i}" data-cat="${c.id}"
+            value="${fmtMult(t.mults[c.id])}">
+        </label>
+      `).join('')}
 
       <button class="apply-tier" data-act="apply-tier" data-idx="${i}">
         Apply to all entries
@@ -1509,7 +1573,9 @@ function renderTiers() {
 
 function renderCatalog() {
   document.getElementById('catList').innerHTML =
-    CATS.map(catBlockHTML).join('');
+    state.categories.map(catBlockHTML).join('') +
+    `<button class="add-cat" data-act="add-category">+ Add category</button>`;
+
   syncEditorMode();
 }
 
@@ -1537,18 +1603,18 @@ function renderMaterialPicker(query) {
   const q = String(query || '').trim().toLowerCase();
   const list = document.getElementById('pickerList');
 
-  const groups = CATS.map(cat => {
-    const matches = state.catalog[cat]
+  const groups = state.categories.map(cat => {
+    const matches = (state.catalog[cat.id] || [])
       .map((material, idx) => ({ material, idx }))
       .filter(({ material }) =>
-        !q || material.name.toLowerCase().includes(q)
+        !q || String(material.name || '').toLowerCase().includes(q)
       );
 
     if (!matches.length) return '';
 
     return `
       <section class="picker-group">
-        <h3>${CAT_LABEL[cat]}</h3>
+        <h3>${esc(cat.label)}</h3>
 
         ${matches.map(({ material, idx }) => `
           <div class="picker-item">
@@ -1557,7 +1623,7 @@ function renderMaterialPicker(query) {
               <div class="material-price">${money(material.price)} / unit cost</div>
             </div>
             <button type="button" data-act="picker-add"
-              data-cat="${cat}" data-idx="${idx}">Add</button>
+              data-cat="${cat.id}" data-idx="${idx}">Add</button>
           </div>
         `).join('')}
       </section>
@@ -1597,26 +1663,36 @@ function switchPage(page) {
 }
 
 function catBlockHTML(cat) {
-  const rows = state.catalog[cat].map((c, i) => `
+  const rows = (state.catalog[cat.id] || []).map((c, i) => `
     <div class="cat-row">
-      <input data-cat-name="${cat}:${i}" value="${esc(c.name)}"
-        aria-label="${CAT_LABEL[cat]} material name">
+      <input data-cat-name="${cat.id}:${i}" value="${esc(c.name)}"
+        aria-label="${esc(cat.label)} material name">
 
       <input class="cat-price" type="number" step="0.01"
-        data-cat-price="${cat}:${i}" value="${c.price}"
+        data-cat-price="${cat.id}:${i}" value="${c.price}"
         aria-label="Unit cost">
 
       <button class="danger" data-act="del-cat"
-        data-cat="${cat}" data-idx="${i}"
+        data-cat="${cat.id}" data-idx="${i}"
         title="Remove from list">✕</button>
     </div>
   `).join('');
 
+  const canDelete = state.categories.length > 1;
+
   return `
     <div class="cat-block">
-      <h3>${CAT_LABEL[cat]} <small>${MULT_HINT[cat]}</small></h3>
+      <div class="cat-head">
+        <input class="cat-name-input" data-cat-label="${cat.id}"
+          value="${esc(cat.label)}" placeholder="Category name"
+          aria-label="Category name">
+        <button class="del-cat" data-act="del-category" data-cat="${cat.id}"
+          title="${canDelete ? 'Delete this category' : 'You need at least one category'}"
+          ${canDelete ? '' : 'disabled'}>✕</button>
+      </div>
+      ${cat.hint ? `<p class="cat-hint">Suggested multipliers: ${esc(cat.hint)}</p>` : ''}
       ${rows}
-      <button class="mini" data-act="new-cat" data-cat="${cat}">
+      <button class="mini" data-act="new-cat" data-cat="${cat.id}">
         + New material
       </button>
     </div>
@@ -1626,7 +1702,7 @@ function catBlockHTML(cat) {
 function itemRowHTML(it) {
   return `
     <tr>
-      <td class="ro">${esc(CAT_LABEL[it.cat] || it.cat)}</td>
+      <td class="ro">${esc(catLabel(it.cat))}</td>
       <td class="ro">${esc(it.desc)}</td>
       <td class="ro price">${money(it.price)}</td>
       <td><input type="number" step="0.01" min="0"
@@ -1660,15 +1736,15 @@ function dateStripHTML(entry) {
 
 function tierRowsHTML(entry) {
   return state.tiers.map((t, i) => {
-    const m = entry.tiers[i] ||
-      { wood: 0, accessory: 0, other: 0 };
+    const m = (entry.tiers[i] && entry.tiers[i].mults) ||
+      { };
 
-    const inp = (cat, short) => `
-      <label title="${CAT_LABEL[cat]} multiplier">
-        ${short}
+    const inp = c => `
+      <label title="${esc(c.label)} multiplier">
+        ${esc(shortLabel(c.label))}
         <input type="number" step="0.1" min="0"
           data-entry-tier="${entry.id}" data-idx="${i}"
-          data-cat="${cat}" value="${fmtMult(m[cat])}">
+          data-cat="${c.id}" value="${fmtMult(m[c.id])}">
       </label>
     `;
 
@@ -1677,16 +1753,14 @@ function tierRowsHTML(entry) {
         <th>
           <span data-tier-name="${i}">${esc(t.label)}</span>
           <span class="tmults">
-            ${inp('wood', 'W')}
-            ${inp('accessory', 'A')}
-            ${inp('other', 'O')}
+            ${state.categories.map(inp).join('')}
           </span>
         </th>
-        <td data-tier="${i}" data-cat="wood">RM0.00</td>
-        <td data-tier="${i}" data-cat="accessory">RM0.00</td>
-        <td data-tier="${i}" data-cat="other">RM0.00</td>
-        <td class="total" data-tier="${i}" data-cat="total">RM0.00</td>
-        <td class="profit" data-tier="${i}" data-cat="profit">RM0.00</td>
+        ${state.categories.map(c =>
+          `<td data-tier="${i}" data-tcell="${c.id}">RM0.00</td>`
+        ).join('')}
+        <td class="total" data-tier="${i}" data-tcell="total">RM0.00</td>
+        <td class="profit" data-tier="${i}" data-tcell="profit">RM0.00</td>
       </tr>
     `;
   }).join('');
@@ -1743,18 +1817,18 @@ function entryHTML(entry) {
 
       <div class="calc">
         <div class="bases">
-          <span>Wood cost <b data-base="wood">RM0.00</b></span>
-          <span>Accessory cost <b data-base="accessory">RM0.00</b></span>
-          <span>Other cost <b data-base="other">RM0.00</b></span>
-          <span class="cost-total">Total cost <b data-base="total">RM0.00</b></span>
+          ${state.categories.map(c =>
+            `<span>${esc(c.label)} cost <b data-base="${c.id}">RM0.00</b></span>`
+          ).join('')}
+          <span class="cost-total">Total cost <b data-base-total>RM0.00</b></span>
         </div>
 
         <div class="scroll">
           <table class="tiers">
             <thead>
               <tr>
-                <th>Tier <small>W / A / O multiplier</small></th>
-                <th>Wood sell</th><th>Accessory sell</th><th>Other sell</th>
+                <th>Tier <small>${state.categories.map(c => esc(shortLabel(c.label))).join(' / ')} multiplier</small></th>
+                ${state.categories.map(c => `<th>${esc(c.label)} sell</th>`).join('')}
                 <th>Total sell</th><th>Profit</th>
               </tr>
             </thead>
@@ -1776,7 +1850,7 @@ function entryMatches(entry, q) {
 
   return entry.items.some(it =>
     String(it.desc || '').toLowerCase().includes(q) ||
-    String(CAT_LABEL[it.cat] || it.cat || '').toLowerCase().includes(q)
+    String(catLabel(it.cat) || '').toLowerCase().includes(q)
   );
 }
 
@@ -1831,7 +1905,8 @@ function recalc() {
   for (const entry of state.entries) {
     ensureEntryTiers(entry);
 
-    const bases = { wood: 0, accessory: 0, other: 0 };
+    const bases = {};
+    state.categories.forEach(c => { bases[c.id] = 0; });
 
     for (const it of entry.items) {
       const amt = round2(
@@ -1839,19 +1914,20 @@ function recalc() {
       );
 
       it._amt = amt;
-      bases[it.cat] = (bases[it.cat] || 0) + amt;
+      if (bases[it.cat] === undefined) bases[it.cat] = 0;
+      bases[it.cat] += amt;
 
       const cell = document.querySelector(`[data-amt="${it.id}"]`);
       if (cell) cell.textContent = money(amt);
     }
 
-    bases.wood = round2(bases.wood);
-    bases.accessory = round2(bases.accessory);
-    bases.other = round2(bases.other);
+    state.categories.forEach(c => {
+      bases[c.id] = round2(bases[c.id] || 0);
+    });
     entry._bases = bases;
 
     const cost = round2(
-      bases.wood + bases.accessory + bases.other
+      state.categories.reduce((s, c) => s + bases[c.id], 0)
     );
 
     entry._cost = cost;
@@ -1861,12 +1937,12 @@ function recalc() {
     );
 
     if (el) {
-      for (const c of CATS) {
-        const b = el.querySelector(`[data-base="${c}"]`);
-        if (b) b.textContent = money(bases[c]);
-      }
+      state.categories.forEach(c => {
+        const b = el.querySelector(`[data-base="${c.id}"]`);
+        if (b) b.textContent = money(bases[c.id]);
+      });
 
-      const bt = el.querySelector('[data-base="total"]');
+      const bt = el.querySelector('[data-base-total]');
       if (bt) bt.textContent = money(cost);
 
       el.querySelectorAll('[data-tier-name]').forEach(span => {
@@ -1879,22 +1955,22 @@ function recalc() {
     entry._profits = [];
 
     state.tiers.forEach((t, i) => {
-      const m = entry.tiers[i] || t;
+      const m = (entry.tiers[i] && entry.tiers[i].mults) || t.mults;
 
-      const w = round2(bases.wood * num(m.wood));
-      const a = round2(bases.accessory * num(m.accessory));
-      const o = round2(bases.other * num(m.other));
+      const parts = state.categories.map(c =>
+        round2(bases[c.id] * num(m[c.id]))
+      );
 
-      const tot = round2(w + a + o);
+      const tot = round2(parts.reduce((s, v) => s + v, 0));
       const profit = round2(tot - cost);
 
       entry._tiers.push(tot);
       entry._profits.push(profit);
 
       if (el) {
-        setTierCell(el, i, 'wood', w);
-        setTierCell(el, i, 'accessory', a);
-        setTierCell(el, i, 'other', o);
+        state.categories.forEach((c, ci) =>
+          setTierCell(el, i, c.id, parts[ci])
+        );
         setTierCell(el, i, 'total', tot);
         setProfitCell(el, i, profit, tot);
       }
@@ -1904,9 +1980,9 @@ function recalc() {
   renderSummary();
 }
 
-function setTierCell(el, i, cat, val) {
+function setTierCell(el, i, key, val) {
   const cell = el.querySelector(
-    `[data-tier="${i}"][data-cat="${cat}"]`
+    `[data-tier="${i}"][data-tcell="${key}"]`
   );
 
   if (cell) cell.textContent = money(val);
@@ -1914,7 +1990,7 @@ function setTierCell(el, i, cat, val) {
 
 function setProfitCell(el, i, profit, total) {
   const cell = el.querySelector(
-    `[data-tier="${i}"][data-cat="profit"]`
+    `[data-tier="${i}"][data-tcell="profit"]`
   );
 
   if (!cell) return;
@@ -1995,21 +2071,23 @@ function renderSummary() {
 
   /* Grand totals over the filtered set only */
   const grand = {
-    wood: 0, accessory: 0, other: 0, cost: 0,
+    cats: {},
+    cost: 0,
     tiers: state.tiers.map(() => ({ price: 0, profit: 0 }))
   };
+  state.categories.forEach(c => { grand.cats[c.id] = 0; });
 
   for (const e of filtered) {
-    grand.wood = round2(grand.wood + (e._bases?.wood || 0));
-    grand.accessory = round2(grand.accessory + (e._bases?.accessory || 0));
-    grand.other = round2(grand.other + (e._bases?.other || 0));
+    state.categories.forEach(c => {
+      grand.cats[c.id] = round2(grand.cats[c.id] + (e._bases?.[c.id] || 0));
+    });
     grand.cost = round2(grand.cost + (e._cost || 0));
 
     (e._tiers || []).forEach((v, i) => {
-      grand.tiers[i].price = round2(grand.tiers[i].price + v);
+      if (grand.tiers[i]) grand.tiers[i].price = round2(grand.tiers[i].price + v);
     });
     (e._profits || []).forEach((v, i) => {
-      grand.tiers[i].profit = round2(grand.tiers[i].profit + v);
+      if (grand.tiers[i]) grand.tiers[i].profit = round2(grand.tiers[i].profit + v);
     });
   }
 
@@ -2021,7 +2099,7 @@ function renderSummary() {
     }
   }
 
-  const cols = 8 + state.tiers.length * 2;
+  const cols = 4 + state.categories.length + 1 + state.tiers.length * 2;
 
   head.innerHTML = `
     <tr>
@@ -2029,13 +2107,14 @@ function renderSummary() {
       <th rowspan="2" class="date-col">Order date</th>
       <th rowspan="2" class="date-col">Deposit date</th>
       <th rowspan="2" class="date-col">Full payment date</th>
-      <th colspan="4">Cost breakdown</th>
+      <th colspan="${state.categories.length + 1}">Cost breakdown</th>
       ${state.tiers.map(t =>
         `<th colspan="2">${esc(t.label)}</th>`
       ).join('')}
     </tr>
     <tr>
-      <th>Wood cost</th><th>Accessory cost</th><th>Other cost</th><th>Total cost</th>
+      ${state.categories.map(c => `<th>${esc(c.label)} cost</th>`).join('')}
+      <th>Total cost</th>
       ${state.tiers.map(() =>
         `<th>Sell price</th><th>Profit</th>`
       ).join('')}
@@ -2048,9 +2127,7 @@ function renderSummary() {
       <td class="sum-date is-empty"></td>
       <td class="sum-date is-empty"></td>
       <td class="sum-date is-empty"></td>
-      <td>${money(grand.wood)}</td>
-      <td>${money(grand.accessory)}</td>
-      <td>${money(grand.other)}</td>
+      ${state.categories.map(c => `<td>${money(grand.cats[c.id])}</td>`).join('')}
       <td class="cost">${money(grand.cost)}</td>
       ${grand.tiers.map(t => `
         <td>${money(t.price)}</td>
@@ -2078,9 +2155,9 @@ function renderSummary() {
         ${dateCell(d.order)}
         ${dateCell(d.deposit)}
         ${dateCell(d.full)}
-        <td>${money(e._bases?.wood || 0)}</td>
-        <td>${money(e._bases?.accessory || 0)}</td>
-        <td>${money(e._bases?.other || 0)}</td>
+        ${state.categories.map(c =>
+          `<td>${money(e._bases?.[c.id] || 0)}</td>`
+        ).join('')}
         <td class="cost">${money(e._cost || 0)}</td>
 
         ${state.tiers.map((_, i) => {
@@ -2170,9 +2247,9 @@ function handleEdit(ev) {
     const i = +t.dataset.tierMult;
     const cat = t.dataset.cat;
 
-    if (!state.tiers[i] || !CATS.includes(cat)) return;
+    if (!state.tiers[i] || !state.tiers[i].mults.hasOwnProperty(cat)) return;
 
-    state.tiers[i][cat] = Math.max(0, num(t.value));
+    state.tiers[i].mults[cat] = Math.max(0, num(t.value));
     saveState();
     return;
   }
@@ -2186,9 +2263,9 @@ function handleEdit(ev) {
     const i = +t.dataset.idx;
     const cat = t.dataset.cat;
 
-    if (!e.tiers[i] || !CATS.includes(cat)) return;
+    if (!e.tiers[i] || !e.tiers[i].mults.hasOwnProperty(cat)) return;
 
-    e.tiers[i][cat] = Math.max(0, num(t.value));
+    e.tiers[i].mults[cat] = Math.max(0, num(t.value));
     saveState();
     recalc();
     return;
@@ -2238,7 +2315,7 @@ function handleEdit(ev) {
   if (t.matches('[data-cat-price]')) {
     const [cat, idx] = t.dataset.catPrice.split(':');
 
-    if (!state.catalog[cat]?.[+idx]) return;
+    if (!state.catalog[cat] || !state.catalog[cat][+idx]) return;
 
     state.catalog[cat][+idx].price = num(t.value);
     saveState();
@@ -2248,10 +2325,25 @@ function handleEdit(ev) {
   if (t.matches('[data-cat-name]')) {
     const [cat, idx] = t.dataset.catName.split(':');
 
-    if (!state.catalog[cat]?.[+idx]) return;
+    if (!state.catalog[cat] || !state.catalog[cat][+idx]) return;
 
     state.catalog[cat][+idx].name = t.value;
     saveState();
+    return;
+  }
+
+  if (t.matches('[data-cat-label]')) {
+    const cat = state.categories.find(c => c.id === t.dataset.catLabel);
+    if (!cat) return;
+
+    cat.label = t.value.trim() || 'Category';
+    saveState();
+
+    if (ev.type === 'change') {
+      renderEntries();
+      renderTiers();
+    }
+    return;
   }
 }
 
@@ -2377,26 +2469,85 @@ document.addEventListener('click', ev => {
     return;
   }
 
+  /* ---------- Categories ---------- */
+
+  if (act === 'add-category') {
+    const id = uid('c');
+
+    state.categories.push({
+      id,
+      label: 'New category',
+      hint: NEW_CAT_HINT
+    });
+
+    state.catalog[id] = [];
+
+    /* Give every existing tier a default multiplier for the new category */
+    state.tiers.forEach(t => { t.mults[id] = NEW_CAT_MULT; });
+
+    /* Entries inherit from the tier defaults via ensureEntryTiers */
+    state.entries.forEach(ensureEntryTiers);
+
+    renderAll();
+    return;
+  }
+
+  if (act === 'del-category') {
+    const catId = btn.dataset.cat;
+    const cat = state.categories.find(c => c.id === catId);
+    if (!cat) return;
+
+    if (state.categories.length <= 1) {
+      alert('You need at least one category.');
+      return;
+    }
+
+    const matCount = (state.catalog[catId] || []).length;
+    const usedItems = state.entries.reduce(
+      (n, e) => n + e.items.filter(i => i.cat === catId).length, 0
+    );
+
+    let msg = `Delete category “${cat.label}”?`;
+    if (matCount) msg += `\n\n• ${matCount} material(s) in the price list will be removed.`;
+    if (usedItems) msg += `\n• ${usedItems} line item(s) inside entries will be removed.`;
+
+    if (!confirm(msg)) return;
+
+    state.categories = state.categories.filter(c => c.id !== catId);
+    delete state.catalog[catId];
+
+    state.tiers.forEach(t => { delete t.mults[catId]; });
+
+    state.entries.forEach(e => {
+      e.items = e.items.filter(i => i.cat !== catId);
+      (e.tiers || []).forEach(t => {
+        if (t && t.mults) delete t.mults[catId];
+      });
+    });
+
+    renderAll();
+    return;
+  }
+
+  /* ---------- Tiers ---------- */
+
   if (act === 'add-tier') {
-    const last = state.tiers[state.tiers.length - 1] ||
-      { wood: 2, accessory: 1.5, other: 1.5 };
+    const last = state.tiers[state.tiers.length - 1];
+    const mults = {};
 
-    const fresh = {
+    state.categories.forEach(c => {
+      const base = last ? num(last.mults[c.id]) : 1.5;
+      mults[c.id] = round2(base + 0.5);
+    });
+
+    state.tiers.push({
       label: `Tier ${state.tiers.length + 1}`,
-      wood: round2(num(last.wood) + 0.5),
-      accessory: round2(num(last.accessory) + 0.5),
-      other: round2(num(last.other) + 0.5)
-    };
-
-    state.tiers.push(fresh);
+      mults
+    });
 
     state.entries.forEach(e => {
       ensureEntryTiers(e);
-      e.tiers.push({
-        wood: fresh.wood,
-        accessory: fresh.accessory,
-        other: fresh.other
-      });
+      e.tiers.push({ mults: { ...mults } });
     });
 
     renderAll();
@@ -2425,11 +2576,7 @@ document.addEventListener('click', ev => {
 
     state.entries.forEach(e => {
       ensureEntryTiers(e);
-      e.tiers[i] = {
-        wood: num(t.wood),
-        accessory: num(t.accessory),
-        other: num(t.other)
-      };
+      e.tiers[i] = { mults: { ...t.mults } };
     });
 
     renderEntries();
@@ -2446,6 +2593,8 @@ document.addEventListener('click', ev => {
     renderEntries();
     saveState();
   }
+
+  /* ---------- Entries ---------- */
 
   else if (act === 'add-entry') {
     const e = {
@@ -2517,13 +2666,16 @@ document.addEventListener('click', ev => {
     saveState();
   }
 
+  /* ---------- Material picker ---------- */
+
   else if (act === 'open-picker') {
     openMaterialPicker(btn.dataset.entry);
   }
 
   else if (act === 'picker-add') {
     const entry = findEntry(pickerEntryId);
-    const material = state.catalog[btn.dataset.cat]?.[+btn.dataset.idx];
+    const list = state.catalog[btn.dataset.cat];
+    const material = list && list[+btn.dataset.idx];
 
     if (!material) return;
 
@@ -2562,21 +2714,24 @@ document.addEventListener('click', ev => {
     closeMaterialPicker();
   }
 
+  /* ---------- Price list ---------- */
+
   else if (act === 'del-cat') {
     const { cat } = btn.dataset;
-    state.catalog[cat].splice(+btn.dataset.idx, 1);
+    if (state.catalog[cat]) state.catalog[cat].splice(+btn.dataset.idx, 1);
     renderCatalog();
     saveState();
   }
 
   else if (act === 'new-cat') {
-    state.catalog[btn.dataset.cat].push({
-      name: 'New material',
-      price: 0
-    });
+    const cat = btn.dataset.cat;
+    if (!state.catalog[cat]) state.catalog[cat] = [];
+    state.catalog[cat].push({ name: 'New material', price: 0 });
     renderCatalog();
     saveState();
   }
+
+  /* ---------- Misc ---------- */
 
   else if (act === 'print') {
     window.print();
@@ -2640,7 +2795,7 @@ function exportCSV() {
         d.order || '',
         d.deposit || '',
         d.full || '',
-        CAT_LABEL[it.cat],
+        catLabel(it.cat),
         it.desc,
         num(it.price),
         num(it.qty),
@@ -2655,21 +2810,29 @@ function exportCSV() {
 
   rows.push([
     'Entry', 'Order date', 'Deposit date', 'Full payment date',
-    'Wood cost', 'Accessory cost', 'Other cost', 'Total cost',
+    ...state.categories.map(c => `${c.label} cost`),
+    'Total cost',
     ...state.tiers.map(t => `${t.label} sell price`),
     ...state.tiers.map(t => `${t.label} profit`)
   ]);
 
+  const grandCat = {};
+  state.categories.forEach(c => { grandCat[c.id] = 0; });
   const grand = state.tiers.map(() => 0);
   const grandProfit = state.tiers.map(() => 0);
 
   for (const e of sortedEntries) {
     const d = e.dates || {};
+
+    state.categories.forEach(c => {
+      grandCat[c.id] = round2(grandCat[c.id] + (e._bases?.[c.id] || 0));
+    });
+
     (e._tiers || []).forEach((v, i) => {
-      grand[i] = round2(grand[i] + v);
+      if (grand[i] !== undefined) grand[i] = round2(grand[i] + v);
     });
     (e._profits || []).forEach((v, i) => {
-      grandProfit[i] = round2(grandProfit[i] + v);
+      if (grandProfit[i] !== undefined) grandProfit[i] = round2(grandProfit[i] + v);
     });
 
     rows.push([
@@ -2677,9 +2840,7 @@ function exportCSV() {
       d.order || '',
       d.deposit || '',
       d.full || '',
-      round2(e._bases?.wood || 0),
-      round2(e._bases?.accessory || 0),
-      round2(e._bases?.other || 0),
+      ...state.categories.map(c => round2(e._bases?.[c.id] || 0)),
       round2(e._cost || 0),
       ...(e._tiers || []).map(v => round2(v)),
       ...(e._profits || []).map(v => round2(v))
@@ -2691,7 +2852,9 @@ function exportCSV() {
   );
 
   rows.push([
-    'Grand total', '', '', '', '', '', '', costTotal,
+    'Grand total', '', '', '',
+    ...state.categories.map(c => round2(grandCat[c.id])),
+    costTotal,
     ...grand.map(v => round2(v)),
     ...grandProfit.map(v => round2(v))
   ]);
@@ -2707,6 +2870,7 @@ function exportCSV() {
 
 function exportJSON() {
   const data = {
+    categories: state.categories,
     catalog: state.catalog,
     tiers: state.tiers,
 
@@ -2744,34 +2908,98 @@ document.getElementById('fileInput').addEventListener('change', ev => {
     try {
       const d = JSON.parse(reader.result);
 
-      if (!Array.isArray(d.entries)) {
+      if (!d || !Array.isArray(d.entries)) {
         throw new Error('Bad file');
       }
 
-      state.catalog = d.catalog || clone(DEFAULT_CATALOG);
-      state.tiers = sanitizeTiers(d.tiers);
+      /* ---------- 1. Categories ---------- */
+      let categories;
 
+      if (Array.isArray(d.categories) && d.categories.length) {
+        categories = d.categories.map((c, i) => ({
+          id: String((c && c.id) || uid('c')),
+          label: String((c && c.label) || `Category ${i + 1}`),
+          hint: String((c && c.hint) || '')
+        }));
+      } else {
+        /* Legacy file: categories were the keys of `catalog` */
+        const keys = (d.catalog && typeof d.catalog === 'object')
+          ? Object.keys(d.catalog)
+          : DEFAULT_CATEGORIES.map(c => c.id);
+
+        const list = keys.length ? keys : [DEFAULT_CATEGORIES[0].id];
+
+        categories = list.map(k => {
+          const known = DEFAULT_CATEGORIES.find(c => c.id === k);
+          return {
+            id: k,
+            label: known ? known.label : (k.charAt(0).toUpperCase() + k.slice(1)),
+            hint: known ? known.hint : ''
+          };
+        });
+      }
+
+      /* Make sure ids are unique */
+      const seen = new Set();
+      categories = categories.map(c => {
+        let id = c.id || uid('c');
+        while (seen.has(id)) id = uid('c');
+        seen.add(id);
+        return { ...c, id };
+      });
+
+      state.categories = categories;
+
+      /* ---------- 2. Catalog ---------- */
+      const srcCat = (d.catalog && typeof d.catalog === 'object') ? d.catalog : {};
+      state.catalog = {};
+      categories.forEach(c => {
+        const list = Array.isArray(srcCat[c.id]) ? srcCat[c.id] : [];
+        state.catalog[c.id] = list.map(m => ({
+          name: String((m && m.name) || 'Material'),
+          price: num(m && m.price)
+        }));
+      });
+
+      /* ---------- 3. Tiers ---------- */
+      state.tiers = Array.isArray(d.tiers)
+        ? d.tiers.map((t, i) => {
+            const src = (t && t.mults) ? t.mults : (t || {});
+            const mults = {};
+            categories.forEach(c => { mults[c.id] = num(src[c.id]); });
+            return { label: String((t && t.label) || `Tier ${i + 1}`), mults };
+          })
+        : [];
+
+      /* ---------- 4. Entries ---------- */
       state.entries = d.entries.map(e => {
         const entry = {
           id: uid('e'),
-          name: e.name || 'Entry',
-          dates: normalizeDates(e.dates),
+          name: String((e && e.name) || 'Entry'),
+          dates: normalizeDates(e && e.dates),
 
-          items: (e.items || []).map(i => ({
-            id: uid('i'),
-            cat: i.cat || 'wood',
-            desc: i.desc || '',
-            price: num(i.price),
-            qty: num(i.qty) || 1,
-            pct: num(i.pct)
-          })),
+          items: ((e && e.items) || []).map(i => {
+            const cat = categories.some(c => c.id === i.cat)
+              ? i.cat
+              : categories[0].id;
 
-          tiers: Array.isArray(e.tiers)
-            ? e.tiers.map(t => ({
-                wood: num(t.wood),
-                accessory: num(t.accessory),
-                other: num(t.other)
-              }))
+            return {
+              id: uid('i'),
+              cat,
+              desc: String((i && i.desc) || ''),
+              price: num(i && i.price),
+              qty: num(i && i.qty) || 1,
+              pct: num(i && i.pct)
+            };
+          }),
+
+          tiers: Array.isArray(e && e.tiers)
+            ? e.tiers.map(t => {
+                const src = (t && t.mults) ? t.mults : (t || {});
+                const mults = {};
+                categories.forEach(c => { mults[c.id] = num(src[c.id]); });
+                return { mults };
+              })
             : multsFromTiers(state.tiers)
         };
 
