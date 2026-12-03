@@ -413,33 +413,57 @@ input:focus,select:focus{
   box-shadow:0 0 0 3px var(--accent-soft),var(--shadow-sm);
 }
 .entry-head{
-  display:flex;flex-wrap:wrap;gap:6px;align-items:center;
-  padding:12px 16px;
+  display:flex;flex-wrap:wrap;gap:8px;align-items:center;
+  padding:8px 12px;
   background:var(--surface-2);
   border-bottom:1px solid var(--line-2);
 }
-.entry-head .spacer{flex:1 1 auto}
-.entry-head button{
+.entry-toggle{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  flex:1 1 100%;width:100%;min-width:0;
+  min-height:36px;padding:6px 8px;
+  background:transparent;border:1px solid transparent;
+  border-radius:var(--r-sm);box-shadow:none;
+  color:var(--ink);text-align:left;
+}
+.entry-toggle:hover{
+  background:var(--surface);border-color:var(--line);color:var(--ink);
+}
+.entry-code{
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-size:15px;font-weight:700;letter-spacing:.02em;
+  font-variant-numeric:tabular-nums;
+}
+.entry-toggle-icon{
+  flex:0 0 auto;color:var(--muted);font-size:15px;
+  transition:transform .15s ease;
+}
+.entry-tools{
+  display:none;align-items:center;flex-wrap:wrap;gap:6px;
+  flex:1 1 100%;min-width:0;
+}
+.entry.expanded .entry-tools{display:flex}
+.entry.expanded .entry-toggle{
+  flex:0 0 auto;width:auto;min-width:74px;
+  justify-content:flex-start;gap:10px;
+}
+.entry.expanded .entry-toggle-icon{transform:rotate(180deg)}
+.entry-tools .spacer{flex:1 1 auto}
+.entry-tools button{
   font-size:12px;font-weight:500;
-  min-height:30px;
-  padding:4px 10px;
-  background:transparent;
-  border:1px solid transparent;
-  color:var(--muted);
-  box-shadow:none;
-  border-radius:var(--r-sm);
+  min-height:30px;padding:4px 10px;
+  background:transparent;border:1px solid transparent;
+  color:var(--muted);box-shadow:none;border-radius:var(--r-sm);
 }
-.entry-head button:hover{
-  background:var(--surface);
-  border-color:var(--line);
-  color:var(--ink);
+.entry-tools button:hover{
+  background:var(--surface);border-color:var(--line);color:var(--ink);
 }
-.entry-head button.danger{color:var(--danger)}
-.entry-head button.danger:hover{
-  background:var(--danger-soft);
-  border-color:var(--danger-line);
-  color:var(--danger);
+.entry-tools button.danger{color:var(--danger)}
+.entry-tools button.danger:hover{
+  background:var(--danger-soft);border-color:var(--danger-line);color:var(--danger);
 }
+.entry-body{min-width:0}
+.entry:not(.expanded) .entry-body{display:none}
 .entry-name{
   font-weight:600;font-size:15px;letter-spacing:-.01em;
   border:1px solid transparent;
@@ -1125,7 +1149,7 @@ table.tiers{
    PREVIEW MODE (locked)
    ========================================================= */
 body.preview-mode .actions [data-act]:not([data-act="print"]){display:none!important}
-body.preview-mode #calculatorPage .entry-head button,
+body.preview-mode #calculatorPage .entry-tools button,
 body.preview-mode #calculatorPage .entry-add-material,
 body.preview-mode #calculatorPage .items td button,
 body.preview-mode #tiersPage .tier-card .del-tier,
@@ -1205,7 +1229,8 @@ body.preview-mode #tiersPage input{
   .entry-head{padding:11px 12px;gap:6px}
   .entry-name{width:100%;flex:1 1 100%;font-size:15px}
   .entry-head .spacer{display:none}
-  .entry-head button{flex:1 1 calc(33.333% - 6px);min-width:0;min-height:32px;padding:4px;font-size:11.5px}
+  .entry-tools{flex:1 1 100%;}
+  .entry-tools button{flex:1 1 calc(33.333% - 6px);min-width:0;min-height:32px;padding:4px;font-size:11.5px}
   .entry-dates{padding:9px 12px;gap:6px 12px}
   .date-field{flex:1 1 calc(50% - 6px);min-width:0}
   .date-field input[type="date"]{width:100%;min-width:0}
@@ -1269,10 +1294,16 @@ body.preview-mode #tiersPage input{
   }
 }
 @media print{
-  .topbar,#catalog,.search-status,.entry-head button,.entry-hint,
+  .topbar,#catalog,.search-status,.entry-tools,.entry-hint,
   .items th:nth-child(7),.items td:nth-child(7),.del,
   .apply-tier,.page-nav,.entry-add-material,#pricePage,.picker-backdrop,
   .scroll-top,.summary-filters{display:none!important}
+  .entry-body{display:block!important}
+  .entry-head .entry-toggle{
+    display:flex!important;background:transparent!important;border:0!important;
+    box-shadow:none!important;padding:0!important;
+  }
+  .entry-toggle-icon{display:none!important}
   body{background:#fff}
   .wrap{display:block;padding:0;max-width:none}
   #summaryPage,#tiersPage{padding:0}
@@ -1474,6 +1505,8 @@ const makeItem = (cat, desc, price, qty = 1, pct = 100) => ({
 try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
 
 let state = seed();
+// Entry details are hidden until the user clicks the entry code.
+const expandedEntries = new Set();
 let searchQuery = '';
 let summaryFilters = { search: '', dateField: '', from: '', to: '' };
 
@@ -1924,87 +1957,99 @@ function entryHTML(entry) {
   ensureEntryTiers(entry);
   ensureEntryFields(entry);
 
+  const expanded = expandedEntries.has(entry.id);
   const rows = entry.items.length
     ? entry.items.map(itemRowHTML).join('')
     : `<tr><td colspan="7" class="empty">No materials added to this product yet.</td></tr>`;
 
   return `
-    <article class="entry${state.active === entry.id ? ' active' : ''}"
+    <article class="entry${state.active === entry.id ? ' active' : ''}${expanded ? ' expanded' : ''}"
       data-entry="${entry.id}">
 
       <div class="entry-head">
-        <input class="entry-name" data-entry-name="${entry.id}"
-          value="${esc(entry.name)}" placeholder="Entry name"
-          title="Type a new name, then press Enter to re-sort">
+        <button type="button" class="entry-toggle" data-act="toggle-entry"
+          data-entry="${entry.id}" aria-expanded="${expanded ? 'true' : 'false'}"
+          aria-label="${expanded ? 'Collapse' : 'Expand'} entry ${esc(entry.name)}">
+          <span class="entry-code">${esc(entry.name)}</span>
+          <span class="entry-toggle-icon" aria-hidden="true">${expanded ? '▴' : '▾'}</span>
+        </button>
 
-        <div class="spacer"></div>
+        <div class="entry-tools">
+          <input class="entry-name" data-entry-name="${entry.id}"
+            value="${esc(entry.name)}" placeholder="Entry code"
+            title="Type a new code, then press Enter to re-sort">
 
-        <button data-act="reset-entry-tiers"
-          data-entry="${entry.id}">Reset tiers</button>
+          <div class="spacer"></div>
 
-        <button data-act="dup-entry"
-          data-entry="${entry.id}">Duplicate</button>
+          <button data-act="reset-entry-tiers"
+            data-entry="${entry.id}">Reset tiers</button>
 
-        <button class="danger" data-act="del-entry"
-          data-entry="${entry.id}" aria-label="Delete entry">✕</button>
-      </div>
+          <button data-act="dup-entry"
+            data-entry="${entry.id}">Duplicate</button>
 
-      ${dateStripHTML(entry)}
-      ${metaStripHTML(entry)}
-
-      <div class="scroll">
-        <table class="items">
-          <thead>
-            <tr>
-              <th>Category</th><th>Description</th><th>Unit cost</th>
-              <th>Qty</th><th>%</th><th>Line cost</th><th></th>
-            </tr>
-          </thead>
-          <tbody>${rows}</tbody>
-        </table>
-      </div>
-
-      <div class="entry-add-material">
-        <button type="button" data-act="open-picker"
-          data-entry="${entry.id}">+ Add material</button>
-      </div>
-
-      <div class="entry-hint">
-        Choose materials from your saved Price List. Quantity and percentage can be edited here.
-      </div>
-
-      <div class="calc">
-        <div class="bases">
-          ${state.categories.map(c =>
-            `<span>${esc(c.label)} cost <b data-base="${c.id}">RM0.00</b></span>`
-          ).join('')}
-          <span class="materials-line">Materials <b data-materials>RM0.00</b></span>
-          <span class="overhead-line">
-            Overhead
-            <input type="number" step="0.1" min="0"
-              data-entry-overhead="${entry.id}"
-              value="${fmtMult(entry.overheadPct)}"
-              class="overhead-input"
-              aria-label="Overhead percentage">%
-            = <b data-overhead>RM0.00</b>
-          </span>
-          <span class="cost-total">Total cost <b data-base="total">RM0.00</b></span>
+          <button class="danger" data-act="del-entry"
+            data-entry="${entry.id}" aria-label="Delete entry">✕</button>
         </div>
+      </div>
+
+      <div class="entry-body">
+        ${dateStripHTML(entry)}
+        ${metaStripHTML(entry)}
 
         <div class="scroll">
-          <table class="tiers">
+          <table class="items">
             <thead>
               <tr>
-                <th>Tier <small>${state.categories.map(c => esc(shortLabel(c.label))).join(' / ')} multiplier</small></th>
-                ${state.categories.map(c => `<th>${esc(c.label)} sell</th>`).join('')}
-                <th>Total sell</th>
-                <th>Gross profit</th>
-                <th>Net profit</th>
-                <th>Markup</th>
+                <th>Category</th><th>Description</th><th>Unit cost</th>
+                <th>Qty</th><th>%</th><th>Line cost</th><th></th>
               </tr>
             </thead>
-            <tbody>${tierRowsHTML(entry)}</tbody>
+            <tbody>${rows}</tbody>
           </table>
+        </div>
+
+        <div class="entry-add-material">
+          <button type="button" data-act="open-picker"
+            data-entry="${entry.id}">+ Add material</button>
+        </div>
+
+        <div class="entry-hint">
+          Choose materials from your saved Price List. Quantity and percentage can be edited here.
+        </div>
+
+        <div class="calc">
+          <div class="bases">
+            ${state.categories.map(c =>
+              `<span>${esc(c.label)} cost <b data-base="${c.id}">RM0.00</b></span>`
+            ).join('')}
+            <span class="materials-line">Materials <b data-materials>RM0.00</b></span>
+            <span class="overhead-line">
+              Overhead
+              <input type="number" step="0.1" min="0"
+                data-entry-overhead="${entry.id}"
+                value="${fmtMult(entry.overheadPct)}"
+                class="overhead-input"
+                aria-label="Overhead percentage">%
+              = <b data-overhead>RM0.00</b>
+            </span>
+            <span class="cost-total">Total cost <b data-base="total">RM0.00</b></span>
+          </div>
+
+          <div class="scroll">
+            <table class="tiers">
+              <thead>
+                <tr>
+                  <th>Tier <small>${state.categories.map(c => esc(shortLabel(c.label))).join(' / ')} multiplier</small></th>
+                  ${state.categories.map(c => `<th>${esc(c.label)} sell</th>`).join('')}
+                  <th>Total sell</th>
+                  <th>Gross profit</th>
+                  <th>Net profit</th>
+                  <th>Markup</th>
+                </tr>
+              </thead>
+              <tbody>${tierRowsHTML(entry)}</tbody>
+            </table>
+          </div>
         </div>
       </div>
     </article>
@@ -2506,6 +2551,9 @@ function handleEdit(ev) {
     if (!e) return;
 
     e.name = t.value;
+    const card = t.closest('.entry');
+    const code = card && card.querySelector('.entry-code');
+    if (code) code.textContent = t.value;
     saveState();
     recalc();
 
@@ -2717,8 +2765,18 @@ document.addEventListener('click', ev => {
     !developerMode &&
     act !== 'clear-search' &&
     act !== 'clear-sum-filters' &&
-    act !== 'print'
+    act !== 'print' &&
+    act !== 'toggle-entry'
   ) return;
+
+  if (act === 'toggle-entry') {
+    const id = btn.dataset.entry;
+    if (!id) return;
+    if (expandedEntries.has(id)) expandedEntries.delete(id);
+    else expandedEntries.add(id);
+    renderEntries();
+    return;
+  }
 
   if (act === 'clear-search') {
     clearSearch();
@@ -2869,6 +2927,7 @@ document.addEventListener('click', ev => {
     state.nextNum++;
     state.entries.push(e);
     state.active = e.id;
+    expandedEntries.add(e.id);
 
     renderEntries();
     saveState();
@@ -2884,6 +2943,7 @@ document.addEventListener('click', ev => {
     if (!confirm(`Delete entry "${e.name}"?`)) return;
 
     state.entries = state.entries.filter(x => x.id !== e.id);
+    expandedEntries.delete(e.id);
 
     if (state.active === e.id) state.active = null;
 
@@ -2909,6 +2969,7 @@ document.addEventListener('click', ev => {
     state.nextNum++;
     state.entries.splice(state.entries.indexOf(e) + 1, 0, copy);
     state.active = copy.id;
+    expandedEntries.add(copy.id);
 
     renderEntries();
     saveState();
@@ -2966,6 +3027,7 @@ document.addEventListener('click', ev => {
     );
 
     state.active = target.id;
+    expandedEntries.add(target.id);
 
     renderEntries();
     saveState();
